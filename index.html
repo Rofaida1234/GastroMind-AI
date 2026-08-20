@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gastro-AI — سجل الاستشارة الطبي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Markazi+Text:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+<style>
+  :root {
+    --paper: #eef2f0;
+    --card: #ffffff;
+    --ink: #16324f;
+    --ink-soft: #55697d;
+    --line: #c9d3cd;
+    --brick: #a6432d;
+    --brick-soft: #f1ded6;
+    --teal: #2f6e62;
+    --teal-soft: #dbe9e5;
+    --danger: #c0392b;
+    --danger-soft: #fce4e4;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    background-image: linear-gradient(var(--line) 1px, transparent 1px);
+    background-size: 100% 42px;
+    color: var(--ink);
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    display: flex;
+    justify-content: center;
+    min-height: 100vh;
+  }
+
+  .sheet {
+    width: 100%;
+    max-width: 800px;
+    min-height: 100vh;
+    background: var(--card);
+    box-shadow: 0 0 0 1px var(--line);
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 22px 26px 16px;
+    border-bottom: 2px solid var(--ink);
+  }
+
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand svg { flex-shrink: 0; }
+
+  .brand-text h1 {
+    margin: 0;
+    font-family: 'Markazi Text', serif;
+    font-weight: 700;
+    font-size: 28px;
+    letter-spacing: 0.3px;
+    color: var(--ink);
+  }
+
+  .brand-text p {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+
+  .stamp-box { text-align: left; direction: ltr; }
+
+  .stamp {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    line-height: 1.5;
+  }
+
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-family: 'IBM Plex Mono', monospace;
+    padding: 2px 8px;
+    border-radius: 12px;
+    margin-top: 4px;
+    background: var(--paper);
+    color: var(--ink-soft);
+  }
+
+  .status-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: #e0a800;
+  }
+  .status-dot.connected { background: #28a745; }
+  .status-dot.error { background: #dc3545; }
+
+  #chat {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .welcome-banner {
+    background: var(--teal-soft);
+    border: 1px solid var(--teal);
+    padding: 16px 20px;
+    border-radius: 6px;
+    color: var(--teal);
+    font-size: 14.5px;
+    line-height: 1.7;
+  }
+  .welcome-banner h3 {
+    margin: 0 0 6px 0;
+    font-family: 'Markazi Text', serif;
+    font-size: 20px;
+    color: var(--ink);
+  }
+
+  .entry { display: flex; gap: 12px; animation: rise .25s ease-out; }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(4px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .tag {
+    flex-shrink: 0;
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Markazi Text', serif;
+    font-weight: 700; font-size: 17px;
+    margin-top: 2px;
+  }
+  .entry.q .tag { background: var(--brick-soft); color: var(--brick); }
+  .entry.a .tag { background: var(--teal-soft); color: var(--teal); }
+
+  .entry-body { flex: 1; }
+
+  .entry-label {
+    font-size: 11px;
+    color: var(--ink-soft);
+    margin-bottom: 4px;
+    font-family: 'IBM Plex Mono', monospace;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .timer-badge {
+    display: inline-block;
+    font-size: 10px;
+    background: var(--paper);
+    color: var(--ink-soft);
+    padding: 1px 6px;
+    border-radius: 8px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .entry-text { font-size: 15.5px; line-height: 1.8; }
+  .entry.q .entry-text { color: var(--ink); font-weight: 500; white-space: pre-wrap; }
+  .entry.a .entry-text {
+    background: var(--paper);
+    border-right: 3px solid var(--teal);
+    padding: 14px 18px;
+    border-radius: 4px;
+  }
+
+  .entry.a .entry-text p { margin: 0 0 10px; }
+  .entry.a .entry-text p:last-child { margin-bottom: 0; }
+  .entry.a .entry-text ul, .entry.a .entry-text ol { margin: 6px 0 10px; padding-right: 20px; }
+  .entry.a .entry-text li { margin-bottom: 4px; }
+  .entry.a .entry-text strong { color: var(--ink); font-weight: 600; }
+
+  .entry.a.loading .entry-text {
+    color: var(--ink-soft);
+    font-style: italic;
+    border-right-color: var(--line);
+  }
+
+  .entry.a.error .entry-text {
+    background: var(--danger-soft);
+    border-right-color: var(--danger);
+    color: var(--danger);
+    font-style: normal;
+  }
+
+  .divider { padding: 0 26px; opacity: 0.7; }
+  .divider svg { width: 100%; display: block; }
+
+  .input-bar { display: flex; gap: 10px; padding: 16px 26px 22px; }
+
+  input[type="text"] {
+    flex: 1;
+    padding: 13px 16px;
+    border: 1.5px solid var(--line);
+    border-radius: 4px;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    font-size: 15px;
+    outline: none;
+    transition: border-color .15s;
+  }
+  input[type="text"]:focus { border-color: var(--teal); }
+
+  button {
+    padding: 13px 24px;
+    border: none;
+    border-radius: 4px;
+    background: var(--ink);
+    color: #fff;
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    font-weight: 600; font-size: 15px;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  button:hover { background: var(--teal); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button:focus-visible, input:focus-visible {
+    outline: 2px solid var(--brick);
+    outline-offset: 2px;
+  }
+
+  #cancelBtn {
+    background: var(--danger);
+    display: none;
+  }
+  #cancelBtn:hover { background: #922b21; }
+
+  .settings { padding: 0 26px 14px; text-align: left; }
+  .settings summary {
+    font-size: 11px; color: var(--ink-soft);
+    cursor: pointer;
+    font-family: 'IBM Plex Mono', monospace;
+    list-style: none; direction: ltr;
+  }
+  .settings summary::-webkit-details-marker { display: none; }
+  .settings input {
+    margin-top: 8px; width: 100%;
+    font-size: 11px; font-family: 'IBM Plex Mono', monospace;
+    padding: 6px 8px;
+    border: 1px solid var(--line); border-radius: 2px;
+    background: var(--paper); color: var(--ink-soft); direction: ltr;
+  }
+
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="sheet">
+
+  <header>
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
+        <path d="M13 4c0 4-4 4-4 9s5 6 5 11-3 5-3 6" stroke="#16324f" stroke-width="2" stroke-linecap="round" fill="none"/>
+        <circle cx="21" cy="20" r="7" stroke="#a6432d" stroke-width="2" fill="none"/>
+      </svg>
+      <div class="brand-text">
+        <h1>Gastro-AI</h1>
+        <p>مساعد ذكي مدعوم بالبيانات والأبحاث الطبية للجهاز الهضمي</p>
+      </div>
+    </div>
+    <div class="stamp-box">
+      <div class="stamp" id="stamp"></div>
+      <div class="status-badge" id="statusBadge">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">Checking...</span>
+      </div>
+    </div>
+  </header>
+
+  <div id="chat">
+    <div class="welcome-banner">
+      <h3>مرحباً بك في Gastro-AI 🩺</h3>
+      <p>أنا مساعدك الطبي الذكي، أعتمد على قاعدة المعرفة الطبية المحدثة للإجابة على تساؤلاتك حول أمراض الجهاز الهضمي.</p>
+    </div>
+  </div>
+
+  <div class="divider">
+    <svg height="20" viewBox="0 0 760 20" preserveAspectRatio="none">
+      <path d="M0 10 C 60 2, 90 18, 150 10 S 260 2, 320 10 S 430 18, 490 10 S 600 2, 660 10 S 730 18, 760 10"
+            stroke="#c9d3cd" stroke-width="1.5" fill="none"/>
+    </svg>
+  </div>
+
+  <details class="settings">
+    <summary>⚙️ API Server Settings</summary>
+    <input type="text" id="apiUrl" value="http://127.0.0.1:8000/ask">
+  </details>
+
+  <form id="askForm" class="input-bar">
+    <input type="text" id="questionInput" placeholder="اكتبي سؤالك الطبي هنا..." autocomplete="off">
+    <button type="submit" id="sendBtn">إرسال</button>
+    <button type="button" id="cancelBtn">إلغاء</button>
+  </form>
+
+</div>
+
+<script>
+  const chat       = document.getElementById('chat');
+  const qInput     = document.getElementById('questionInput');
+  const form       = document.getElementById('askForm');
+  const sendBtn    = document.getElementById('sendBtn');
+  const cancelBtn  = document.getElementById('cancelBtn');
+  const apiUrlEl   = document.getElementById('apiUrl');
+  const stamp      = document.getElementById('stamp');
+  const statusDot  = document.getElementById('statusDot');
+  const statusText = document.getElementById('statusText');
+
+  const REQUEST_TIMEOUT_MS = 120_000; // 120 seconds
+  let count = 0;
+  let currentAbort = null;   // AbortController for in-flight request
+  let timerInterval = null;  // elapsed-time counter
+
+  // ─── Utilities ──────────────────────────────────────────────
+  const pad = n => n.toString().padStart(2, '0');
+
+  function updateStamp() {
+    const d = new Date();
+    stamp.textContent =
+      `${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()}  ` +
+      `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+  updateStamp();
+  setInterval(updateStamp, 30_000);
+
+  // ─── Server status check ───────────────────────────────────
+  async function checkServerStatus() {
+    try {
+      const base = apiUrlEl.value.replace(/\/ask\/?$/, '');
+      const r = await fetch(base + '/health', {
+        method: 'GET', mode: 'cors',
+        signal: AbortSignal.timeout(5000),
+      });
+      if (r.ok) {
+        const data = await r.json();
+        statusDot.className = 'status-dot connected';
+        statusText.textContent = data.status === 'ok' ? 'API Online' : 'Degraded';
+      } else throw 0;
+    } catch {
+      statusDot.className = 'status-dot error';
+      statusText.textContent = 'API Offline';
+    }
+  }
+  checkServerStatus();
+  setInterval(checkServerStatus, 15_000);
+
+  // ─── Chat entry builder ────────────────────────────────────
+  function addEntry(text, type, loading = false) {
+    count += type === 'q' ? 1 : 0;
+    const entry  = document.createElement('div');
+    entry.className = `entry ${type}` + (loading ? ' loading' : '');
+
+    const tag = document.createElement('div');
+    tag.className = 'tag';
+    tag.textContent = type === 'q' ? 'س' : 'ج';
+
+    const body  = document.createElement('div');
+    body.className = 'entry-body';
+
+    const label = document.createElement('div');
+    label.className = 'entry-label';
+
+    const labelText = document.createElement('span');
+    labelText.textContent = type === 'q' ? `سؤال #${pad(count)}` : 'إجابة Gastro-AI';
+    label.appendChild(labelText);
+
+    // Timer badge (for loading answers)
+    let timerBadge = null;
+    if (type === 'a' && loading) {
+      timerBadge = document.createElement('span');
+      timerBadge.className = 'timer-badge';
+      timerBadge.textContent = '0s';
+      label.appendChild(timerBadge);
+    }
+
+    const textEl = document.createElement('div');
+    textEl.className = 'entry-text';
+
+    if (type === 'a' && !loading && typeof marked !== 'undefined') {
+      textEl.innerHTML = marked.parse(text);
+    } else {
+      textEl.textContent = text;
+    }
+
+    body.appendChild(label);
+    body.appendChild(textEl);
+    entry.appendChild(tag);
+    entry.appendChild(body);
+    chat.appendChild(entry);
+    chat.scrollTop = chat.scrollHeight;
+    return { entry, textEl, timerBadge };
+  }
+
+  // ─── Set UI to "busy" or "idle" ────────────────────────────
+  function setBusy(busy) {
+    sendBtn.disabled    = busy;
+    qInput.disabled     = busy;
+    sendBtn.style.display  = busy ? 'none' : '';
+    cancelBtn.style.display = busy ? '' : 'none';
+  }
+
+  // ─── Cancel handler ────────────────────────────────────────
+  cancelBtn.addEventListener('click', () => {
+    if (currentAbort) currentAbort.abort();
+  });
+
+  // ─── Send question ─────────────────────────────────────────
+  async function sendQuestion(e) {
+    e.preventDefault();
+    const question = qInput.value.trim();
+    if (!question) return;
+
+    addEntry(question, 'q');
+    qInput.value = '';
+    setBusy(true);
+
+    const { entry, textEl, timerBadge } =
+      addEntry('جاري البحث في قاعدة المعرفة وتوليد الإجابة...', 'a', true);
+
+    // Start elapsed-time counter
+    let elapsed = 0;
+    timerInterval = setInterval(() => {
+      elapsed++;
+      if (timerBadge) timerBadge.textContent = `${elapsed}s`;
+    }, 1000);
+
+    // AbortController with timeout
+    currentAbort = new AbortController();
+    const timeoutId = setTimeout(() => currentAbort.abort(), REQUEST_TIMEOUT_MS);
+
+    try {
+      const res = await fetch(apiUrlEl.value, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question }),
+        signal: currentAbort.signal,
+      });
+
+      clearTimeout(timeoutId);
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        const detail  = errData.detail || `خطأ من الخادم (HTTP ${res.status})`;
+
+        // 503 = server busy
+        if (res.status === 503) {
+          throw new Error('الخادم مشغول بمعالجة سؤال آخر. انتظري قليلاً وأعيدي المحاولة.');
+        }
+        throw new Error(detail);
+      }
+
+      const data   = await res.json();
+      const answer = data.answer || 'لم يتم استرجاع إجابة من النموذج.';
+      const time   = data.inference_time_seconds;
+
+      // Render answer
+      if (typeof marked !== 'undefined') {
+        textEl.innerHTML = marked.parse(answer);
+      } else {
+        textEl.textContent = answer;
+      }
+      entry.classList.remove('loading');
+
+      // Update timer badge with final time
+      if (timerBadge) {
+        timerBadge.textContent = time ? `${time}s` : `${elapsed}s`;
+      }
+
+      statusDot.className = 'status-dot connected';
+      statusText.textContent = 'API Online';
+
+    } catch (err) {
+      clearTimeout(timeoutId);
+      entry.classList.remove('loading');
+      entry.classList.add('error');
+
+      let msg;
+      if (err.name === 'AbortError') {
+        msg = `⏰ تم إلغاء الطلب (انتهت المهلة الزمنية بعد ${elapsed} ثانية أو تم الإلغاء يدوياً).`;
+      } else {
+        msg = '⚠️ ' + err.message;
+      }
+      textEl.textContent = msg;
+
+      if (timerBadge) timerBadge.textContent = `${elapsed}s`;
+      statusDot.className = 'status-dot error';
+      statusText.textContent = err.name === 'AbortError' ? 'Timeout' : 'Error';
+
+    } finally {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      currentAbort = null;
+      setBusy(false);
+      qInput.focus();
+    }
+  }
+
+  form.addEventListener('submit', sendQuestion);
+</script>
+</body>
+</html>
